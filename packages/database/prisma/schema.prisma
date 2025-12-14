@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  password      String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  tempAddresses TempAddress[]
+}
+
+model TempAddress {
+  id        String    @id @default(cuid())
+  address   String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
+  emails    Email[]
+
+  @@index([userId])
+}
+
+model Email {
+  id            String       @id @default(cuid())
+  tempAddressId String
+  tempAddress   TempAddress  @relation(fields: [tempAddressId], references: [id], onDelete: Cascade)
+  fromAddress   String
+  fromName      String?
+  subject       String       @default("(No Subject)")
+  bodyText      String?
+  bodyHtml      String?
+  isRead        Boolean      @default(false)
+  receivedAt    DateTime     @default(now())
+  attachments   Attachment[]
+
+  @@index([tempAddressId])
+  @@index([receivedAt])
+}
+
+model Attachment {
+  id       String @id @default(cuid())
+  emailId  String
+  email    Email  @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  filename String
+  mimeType String
+  size     Int
+  path     String
+
+  @@index([emailId])
+}
+
+model Domain {
+  id        String   @id @default(cuid())
+  domain    String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

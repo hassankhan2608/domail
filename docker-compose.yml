@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: domail-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: domail
+      POSTGRES_PASSWORD: domail
+      POSTGRES_DB: domail
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U domail -d domail"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: domail-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://domail:domail@postgres:5432/domail?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-in-production}
+      AUTH_URL: http://localhost:3000
+      DOMAIL_DOMAIN: ${DOMAIL_DOMAIN:-domail.local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  smtp:
+    build:
+      context: .
+      dockerfile: apps/smtp/Dockerfile
+    container_name: domail-smtp
+    restart: unless-stopped
+    ports:
+      - "25:25"
+    environment:
+      DATABASE_URL: postgresql://domail:domail@postgres:5432/domail?schema=public
+      SMTP_HOST: "0.0.0.0"
+      SMTP_PORT: "25"
+      DOMAIL_DOMAIN: ${DOMAIL_DOMAIN:-domail.local}
+      ATTACHMENT_STORAGE_PATH: /app/storage/attachments
+    volumes:
+      - attachments_data:/app/storage/attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  attachments_data:

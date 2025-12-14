@@ -1,0 +1,21 @@
+{
+  "name": "domail",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun run --filter '*' dev",
+    "dev:web": "bun run --filter @domail/web dev",
+    "dev:smtp": "bun run --filter @domail/smtp dev",
+    "build": "bun run --filter '*' build",
+    "lint": "bun run --filter '*' lint",
+    "format": "prettier --write .",
+    "db:generate": "bun run --filter @domail/database generate",
+    "db:push": "bun run --filter @domail/database push",
+    "db:migrate": "bun run --filter @domail/database migrate",
+    "db:studio": "bun run --filter @domail/database studio"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}
